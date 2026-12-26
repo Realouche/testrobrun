@@ -3,7 +3,7 @@ from pathlib import Path
 import shutil
 
 from PySide6.QtCore import Qt, QRectF
-from PySide6.QtGui import QColor, QPen, QPixmap
+from PySide6.QtGui import QColor, QPen, QPixmap, QPainter
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QDialogButtonBox, QFileDialog, QGraphicsRectItem,
     QGraphicsScene, QGraphicsView, QHBoxLayout, QLabel, QMessageBox,
@@ -19,7 +19,7 @@ class AnnotationView(QGraphicsView):
         self.setScene(self.scene)
         self.scene.addPixmap(pixmap)
         self.scene.setSceneRect(QRectF(0, 0, pixmap.width(), pixmap.height()))
-        self.setRenderHint(self.renderHints())
+        self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         self.setDragMode(QGraphicsView.DragMode.NoDrag)
         self.start_point = None
         self.preview = None
