@@ -9,12 +9,14 @@ from core.vision_engine import VisionEngine
 from core.data_provider import AuthorizedGameDataProvider
 from core.entities import Entity
 from esp.overlay import Overlay
+from ui.annotator import AnnotationDialog
+
 
 class Dashboard(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(APP_NAME)
-        self.resize(520, 480)
+        self.resize(540, 560)
         self.manager = EntityManager()
         self.vision = VisionEngine()
         self.data_provider = AuthorizedGameDataProvider()
@@ -27,7 +29,7 @@ class Dashboard(QMainWindow):
 
         heading = QLabel("Robrun ESP")
         heading.setStyleSheet("font-size: 24px; font-weight: 700;")
-        subtitle = QLabel("Computer vision + authorized game-data adapter")
+        subtitle = QLabel("Screenshot-based NPC and vehicle dataset builder")
         subtitle.setStyleSheet("color: #8b929e;")
         layout.addWidget(heading)
         layout.addWidget(subtitle)
@@ -55,9 +57,13 @@ class Dashboard(QMainWindow):
         buttons.addWidget(hide_overlay)
         layout.addLayout(buttons)
 
-        load_button = QPushButton("Load screenshot…")
+        load_button = QPushButton("Load screenshot for preview…")
         load_button.clicked.connect(self.load_screenshot)
         layout.addWidget(load_button)
+
+        annotate_button = QPushButton("Annotate NPCs / Vehicles…")
+        annotate_button.clicked.connect(self.annotate_screenshot)
+        layout.addWidget(annotate_button)
 
         demo_button = QPushButton("Show demo markers")
         demo_button.clicked.connect(self.show_demo)
@@ -73,8 +79,8 @@ class Dashboard(QMainWindow):
         layout.addWidget(self.status)
 
         note = QLabel(
-            "The screenshot pipeline is ready for Robrun-specific visual models. "
-            "The game-data adapter requires an official or explicitly permitted source."
+            "Annotations are saved locally in Documents\\RobrunESP\\dataset "
+            "in YOLO format. Recognition is not active until a model is trained."
         )
         note.setWordWrap(True)
         note.setStyleSheet("color: #aab2bf;")
@@ -96,15 +102,29 @@ class Dashboard(QMainWindow):
             return
         try:
             self.vision.load_screenshot(path)
-            detections = self.vision.detect()
-            self.manager.replace(detections)
-            self.overlay.set_entities(detections)
+            self.manager.replace([])
+            self.overlay.set_entities([])
             self.status.setText(
-                "Screenshot loaded successfully. No Robrun-specific detections "
-                "are configured yet; the image-recognition model is the next step."
+                "Screenshot loaded. No real object detections are configured yet."
             )
         except Exception as exc:
             QMessageBox.warning(self, "Screenshot error", str(exc))
+
+    def annotate_screenshot(self):
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Choose a Robrun screenshot to annotate", "",
+            "Images (*.png *.jpg *.jpeg *.bmp)"
+        )
+        if not path:
+            return
+        try:
+            dialog = AnnotationDialog(path, self)
+            if dialog.exec():
+                self.status.setText(
+                    "Labels saved. Add more varied examples, then we can train and evaluate the detector."
+                )
+        except Exception as exc:
+            QMessageBox.warning(self, "Annotation error", str(exc))
 
     def show_demo(self):
         demo = [
